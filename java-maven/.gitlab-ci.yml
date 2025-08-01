@@ -1,0 +1,66 @@
+stages: 
+  - build-scan
+  - sca
+
+variables:
+  JF_USER: $JF_USER
+  JF_PASSWORD: $JF_PASSWORD
+  JF_PLATFORM: $JF_PLATFORM
+  JF_URL: $JF_URL
+
+build-scan:
+  stage: build-scan
+  image: 
+    name: jfrog.ababank.com/docker/maven:3.9.9
+  tags:
+    - sonar
+    - scanner
+  variables:
+    SONAR_TOKEN: "$SONAR_TOKEN"
+    SONAR_HOST_URL: "$SONAR_HOST_URL"
+  before_script:
+    - jf config add $JF_PLATFORM_SERVER_ID --url=$JF_URL --user=$JF_USER --access-token=$JF_ACCESS_TOKEN
+    - jf mvn-config --repo-resolve-releases $JF_REPO --repo-resolve-snapshots $JF_REPO --repo-deploy-releases $JF_REPO --repo-deploy-snapshots $JF_REPO
+    - rm -rf ~/.m2/
+    - jf config show
+  script:
+    - jf mvn clean install -U
+    - mvn sonar:sonar -Dsonar.projectKey=dso-java-maven -Dsonar.token="$SONAR_TOKEN" -Dsonar.host.url="$SONAR_HOST_URL" -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=1000
+  allow_failure: true
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      variables:
+        FROGBOT_CMD: "scan-pull-request"
+        JF_GIT_BASE_BRANCH: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME
+    - if: $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == 'main' || $CI_COMMIT_BRANCH == 'uat'
+      variables:
+        FROGBOT_CMD: "scan-repository"
+        JF_GIT_BASE_BRANCH: $CI_COMMIT_BRANCH
+
+dependencies-scan:
+  stage: sca
+  image: jfrog.ababank.com/docker/maven:3.9.9
+  tags:
+    - sonar
+    - scanner
+  variables:
+    JF_GIT_PROVIDER: gitlab
+    JF_WATCHES: "watch-high"
+    JF_GIT_TOKEN: $JF_GIT_TOKEN
+    JF_GIT_REPO: $CI_PROJECT_NAME
+    JF_ACCESS_TOKEN: $JF_ACCESS_TOKEN
+    JF_GIT_OWNER: $CI_PROJECT_NAMESPACE
+    JF_GIT_API_ENDPOINT: $CI_SERVER_URL
+    JF_PLATFORM_SERVER_ID: $JF_PLATFORM_SERVER_ID
+    JF_GIT_PULL_REQUEST_ID: $CI_MERGE_REQUEST_IID
+    CI_COMMIT_REF_NAME: $CI_COMMIT_REF_NAME
+
+  before_script:
+    - jf config add $JF_PLATFORM_SERVER_ID --url=$JF_URL --user=$JF_USER --access-token=$JF_ACCESS_TOKEN
+    - jf mvn-config --repo-resolve-releases $JF_REPO --repo-resolve-snapshots $JF_REPO --repo-deploy-releases $JF_REPO --repo-deploy-snapshots $JF_REPO
+    - jf config show
+    - jf mvn clean install -U
+  script:
+    - echo "==> Dependencies scan stage <=="
+    - frogbot ${FROGBOT_CMD}

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 http://maven.apache.org/xsd/settings-1.2.0.xsd">
+
+  <servers>
+    <server>
+      <id>artifactory-release</id>
+      <username>${JF_USER}</username>
+      <password>${JF_PASSWORD}</password>
+    </server>
+    <server>
+      <id>central</id>
+      <username>${JF_USER}</username>
+      <password>${JF_PASSWORD}</password>
+    </server>
+    <server>
+      <id>snapshots</id>
+      <username>${JF_USER}</username>
+      <password>${JF_PASSWORD}</password>
+    </server>
+    <server>
+      <id>${JF_REPO}</id>
+      <username>${JF_USER}</username>
+      <password>${JF_PASSWORD}</password>
+    </server>
+  </servers>
+
+  <mirrors>
+    <mirror>
+      <id>artifactory</id>
+      <mirrorOf>*,!central</mirrorOf> <!-- Correct syntax -->
+      <name>Internal Artifactory</name>
+      <url>${JF_PLATFORM}:443/artifactory/${JF_REPO}</url>
+    </mirror>
+    <mirror>
+      <id>central</id>
+      <mirrorOf>central</mirrorOf>
+      <name>Maven Central</name>
+      <url>https://repo.maven.apache.org/maven2</url>
+    </mirror>
+  </mirrors>
+
+  <profiles>
+    <profile>
+      <id>artifactory</id>
+      <repositories>
+        <repository>
+          <id>central</id>
+          <url>https://repo.maven.apache.org/maven2</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+        <repository>
+          <id>central</id>
+          <url>https://repo1.maven.org/maven2</url>
+        </repository>
+        <repository>
+          <id>artifactory-release</id>
+          <url>${JF_PLATFORM}:443/artifactory/${JF_REPO}</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+        <repository>
+          <id>snapshots</id>
+          <url>${JF_PLATFORM}:443/artifactory/${JF_REPO}</url>
+          <releases><enabled>false</enabled></releases>
+          <snapshots><enabled>true</enabled></snapshots>
+        </repository>
+      </repositories>
+      <pluginRepositories>
+        <pluginRepository>
+          <id>central</id>
+          <url>https://repo.maven.apache.org/maven2</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>false</enabled></snapshots>
+        </pluginRepository>
+        <pluginRepository>
+          <id>artifactory-release</id>
+          <url>${JF_PLATFORM}:443/artifactory/${JF_REPO}</url>
+          <releases><enabled>true</enabled></releases>
+          <snapshots><enabled>false</enabled></snapshots>
+        </pluginRepository>
+      </pluginRepositories>
+    </profile>
+  </profiles>
+  <activeProfiles>
+    <activeProfile>artifactory</activeProfile>
+  </activeProfiles>
+</settings>

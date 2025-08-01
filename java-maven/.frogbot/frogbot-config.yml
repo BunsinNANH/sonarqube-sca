@@ -1,0 +1,12 @@
+- git:
+    repoName: java-maven
+    branches:
+      - main
+      - develop
+      - vulnerable-maven
+  scan:
+    projects:
+      - workingDirs:
+          - .
+        installCommand: jf mvn clean install
+    failOnSecurityIssues: false
